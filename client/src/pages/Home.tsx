@@ -1,22 +1,21 @@
-/* Kinetic Minimalism with Architectural Precision - Dark Theme
- * Design: Dark grey background, light text, smooth gradients, motion-driven interactions
- * Typography: Syne (display), Manrope (body), IBM Plex Mono (technical)
- * Color: Dark grey bg, light text, muted crimson accents
+/* Cyanotype Terminal - Dark Theme
+ * Design: Near-black background, monochrome blue duotone, HUD dossier panels,
+ *         terminal-operator voice, hairline borders, glow instead of shadow.
+ * Typography: Space Grotesk (display/body), JetBrains Mono (terminal)
  */
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  Github, 
-  Linkedin, 
-  Mail, 
-  Download, 
+import {
+  Github,
+  Linkedin,
+  Mail,
+  Download,
   ExternalLink,
   Star,
-  GitBranch
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface GitHubRepo {
   name: string;
@@ -26,9 +25,169 @@ interface GitHubRepo {
   language: string;
 }
 
+const WORDMARK = "REECE NIEMUTH";
+const DECODE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&/\\<>[]{}=+*";
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
+
+function useTerminalClock() {
+  const [clock, setClock] = useState("");
+  useEffect(() => {
+    const tick = () => setClock(new Date().toTimeString().slice(0, 8));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return clock;
+}
+
+function useDecodeText(text: string, duration: number, reduced: boolean) {
+  const [display, setDisplay] = useState(reduced ? text : "");
+  useEffect(() => {
+    if (reduced) {
+      setDisplay(text);
+      return;
+    }
+    let raf = 0;
+    let start: number | null = null;
+    const step = (ts: number) => {
+      if (start === null) start = ts;
+      const p = Math.min((ts - start) / duration, 1);
+      const resolved = Math.floor(p * text.length);
+      let out = text.slice(0, resolved);
+      for (let i = resolved; i < text.length; i++) {
+        out += text[i] === " " || text[i] === "\n" ? text[i] : DECODE_GLYPHS[Math.floor(Math.random() * DECODE_GLYPHS.length)];
+      }
+      setDisplay(out);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [text, duration, reduced]);
+  return display;
+}
+
+/** Wireframe icosahedron — rotating polyhedron rendered on a 2D canvas. */
+function WireframeObject({ reduced }: { reduced: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const phi = (1 + Math.sqrt(5)) / 2;
+    const raw: [number, number, number][] = [
+      [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+      [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+      [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1],
+    ];
+    const vertices = raw.map(([x, y, z]) => {
+      const n = Math.hypot(x, y, z);
+      return [x / n, y / n, z / n] as [number, number, number];
+    });
+    const edges: [number, number][] = [];
+    for (let i = 0; i < vertices.length; i++) {
+      for (let j = i + 1; j < vertices.length; j++) {
+        const [ax, ay, az] = vertices[i];
+        const [bx, by, bz] = vertices[j];
+        if (Math.hypot(ax - bx, ay - by, az - bz) < 1.2) edges.push([i, j]);
+      }
+    }
+
+    const LINE = "74, 158, 255";
+    const NODE = "186, 212, 245";
+    let t = reduced ? 0.7 : 0;
+    let raf = 0;
+
+    const draw = () => {
+      const W = canvas.width;
+      const H = canvas.height;
+      const S = Math.min(W, H) * 0.36;
+      ctx.clearRect(0, 0, W, H);
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = `rgba(${LINE}, 0.55)`;
+
+      const ax = t * 0.6;
+      const ay = t;
+      const pts = vertices.map(([x, y, z]) => {
+        const rx = x * Math.cos(ay) + z * Math.sin(ay);
+        let rz = -x * Math.sin(ay) + z * Math.cos(ay);
+        const ry = y * Math.cos(ax) - rz * Math.sin(ax);
+        rz = y * Math.sin(ax) + rz * Math.cos(ax);
+        const per = 2.6 / (2.6 + rz);
+        return { x: W / 2 + rx * S * per, y: H / 2 + ry * S * per, z: rz };
+      });
+
+      edges.forEach(([i, j]) => {
+        const a = pts[i];
+        const b = pts[j];
+        const depth = 1 - ((a.z + b.z) / 2 + 1) / 2;
+        ctx.strokeStyle = `rgba(${LINE}, ${(0.16 + depth * 0.66).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      });
+
+      pts.forEach((p) => {
+        const depth = 1 - (p.z + 1) / 2;
+        ctx.fillStyle = `rgba(${NODE}, ${(0.25 + depth * 0.6).toFixed(3)})`;
+        ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+      });
+    };
+
+    if (reduced) {
+      draw();
+      return;
+    }
+    const loop = () => {
+      t += 0.004 * 1.0;
+      draw();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+
+  return (
+    <div className="obj relative border border-border bg-card">
+      <span className="tick absolute w-2.5 h-2.5 border-0 border-primary top-[-1px] left-[-1px] border-t border-l" aria-hidden="true"></span>
+      <span className="tick absolute w-2.5 h-2.5 border-0 border-primary top-[-1px] right-[-1px] border-t border-r" aria-hidden="true"></span>
+      <span className="tick absolute w-2.5 h-2.5 border-0 border-primary bottom-[-1px] left-[-1px] border-b border-l" aria-hidden="true"></span>
+      <span className="tick absolute w-2.5 h-2.5 border-0 border-primary bottom-[-1px] right-[-1px] border-b border-r" aria-hidden="true"></span>
+      <canvas ref={canvasRef} width={560} height={420} className="block w-full h-auto" />
+    </div>
+  );
+}
+
+const NAV_LINKS = [
+  { label: "About", href: "#about" },
+  { label: "Experience", href: "#experience" },
+  { label: "Education", href: "#education" },
+  { label: "Portfolio", href: "#projects" },
+  { label: "Certifications", href: "#certifications" },
+  { label: "Contact", href: "#contact" },
+];
+
 export default function Home() {
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [loading, setLoading] = useState(true);
+  const reducedMotion = useReducedMotion();
+  const clock = useTerminalClock();
+  const wordmark = useDecodeText(WORDMARK, 900, reducedMotion);
 
   useEffect(() => {
     // Fetch GitHub repos for the portfolio
@@ -71,94 +230,73 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-sm border-b border-border">
         <div className="container mx-auto">
-          <div className="flex items-center justify-between h-16">
-            <a href="#" className="text-lg font-bold transition-kinetic hover:text-primary flex items-center gap-2">
-              <div className="w-6 h-6 bg-primary rounded-sm"></div>
-              <span className="hidden sm:inline">Reece</span>
+          <div className="flex items-center justify-between h-16 font-mono text-xs tracking-[0.14em] uppercase">
+            <a href="#" className="font-medium text-foreground inline-flex items-center">
+              R.NIEMUTH
+              <span className="nav-cursor" aria-hidden="true"></span>
             </a>
-            <div className="hidden md:flex items-center gap-8">
-              <a href="#about" className="text-sm transition-kinetic hover:text-primary">About</a>
-              <a href="#experience" className="text-sm transition-kinetic hover:text-primary">Experience</a>
-              <a href="#education" className="text-sm transition-kinetic hover:text-primary">Education</a>
-              <a href="#projects" className="text-sm transition-kinetic hover:text-primary">Portfolio</a>
-              <a href="#certifications" className="text-sm transition-kinetic hover:text-primary">Certifications</a>
-              <a href="#contact" className="text-sm transition-kinetic hover:text-primary">Contact</a>
+            <div className="hidden md:flex items-center gap-6">
+              {NAV_LINKS.map((link) => (
+                <a key={link.href} href={link.href} className="text-muted-foreground transition-kinetic hover:text-primary">
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <div className="hidden sm:flex items-center text-muted-foreground">
+              <span>{clock}</span>
             </div>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section with Gradient Background */}
-      <section 
-        className="relative min-h-screen flex items-center pt-16 overflow-hidden"
-      >
-        {/* Animated gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-background via-background to-background/80"></div>
-        
-        {/* Subtle animated accent */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
-
-        <div className="container relative z-10">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+      {/* Hero Section */}
+      <section className="relative min-h-screen flex items-center pt-16 overflow-hidden border-b border-border">
+        <div className="container relative z-10 py-24">
+          <div className="grid md:grid-cols-2 gap-16 items-center">
             {/* Left: Text Content */}
-            <div className="space-y-8">
-              <div className="space-y-4">
-                <div className="section-tag">Hi, my name is</div>
-                <h1 className="text-6xl md:text-7xl font-bold tracking-tight leading-tight">
-                  Reece<br />Niemuth
-                </h1>
-                <h2 className="text-2xl md:text-3xl font-semibold text-muted-foreground">
-                  Cybersecurity Professional
-                </h2>
+            <div className="space-y-7">
+              <div className="font-mono text-xs tracking-[0.18em] uppercase text-muted-foreground">
+                &gt; INITIALIZING PROFILE... <span className="text-primary">OK</span>
               </div>
-              
-              <p className="text-lg md:text-xl max-w-lg leading-relaxed text-muted-foreground">
-                I build and secure cloud and on-prem systems by combining security engineering, 
-                automation, and risk management to deliver scalable, defensible security architectures.
+
+              <h1
+                className="font-bold tracking-tight leading-[0.98] text-6xl md:text-8xl whitespace-pre-wrap"
+                style={{ textShadow: "0 0 10px var(--ice-glow)" }}
+              >
+                {wordmark.replace(" ", "\n")}
+              </h1>
+
+              <p className="max-w-lg text-base md:text-lg leading-relaxed text-muted-foreground">
+                <strong className="block text-xl md:text-2xl font-medium tracking-tight text-foreground mb-3">
+                  Systems Security Engineer
+                </strong>
+                An expert in securing the systems others depend on. Passionate about Security
+                Architecture, Data Science, AI/ML Integration, and Automating outdated workflows
+                into extinction.
               </p>
-              
-              <div className="flex flex-wrap gap-3 pt-4">
-                <Button 
-                  size="lg" 
-                  className="transition-kinetic hover:scale-105 hover-glow"
-                  asChild
-                >
+
+              <div className="flex flex-wrap gap-3.5 pt-2">
+                <Button size="lg" className="transition-kinetic hover-glow" asChild>
                   <a href="#contact">
-                    <Mail className="mr-2 h-4 w-4" />
+                    <span aria-hidden="true" className="mr-2">&gt;</span>
                     Get In Touch
                   </a>
                 </Button>
-                <Button 
-                  size="lg" 
-                  variant="outline" 
-                  className="transition-kinetic hover:scale-105"
-                  asChild
-                >
+                <Button size="lg" variant="outline" className="transition-kinetic" asChild>
                   <a href="#" download>
-                    <Download className="mr-2 h-4 w-4" />
-                    Resume
+                    <span aria-hidden="true" className="mr-2 text-primary">$</span>
+                    Download Resume
                   </a>
                 </Button>
-                <Button 
-                  size="lg" 
-                  variant="outline" 
-                  className="transition-kinetic hover:scale-105"
-                  asChild
-                >
+                <Button size="lg" variant="outline" className="transition-kinetic" asChild>
                   <a href="https://www.linkedin.com/in/reeceniemuth" target="_blank" rel="noopener noreferrer">
                     <Linkedin className="mr-2 h-4 w-4" />
                     LinkedIn
                   </a>
                 </Button>
-                <Button 
-                  size="lg" 
-                  variant="outline" 
-                  className="transition-kinetic hover:scale-105"
-                  asChild
-                >
+                <Button size="lg" variant="outline" className="transition-kinetic" asChild>
                   <a href="https://github.com/reeceniemuth" target="_blank" rel="noopener noreferrer">
                     <Github className="mr-2 h-4 w-4" />
                     GitHub
@@ -167,24 +305,9 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right: Professional Image */}
-            <div className="relative hidden md:block">
-              <div className="relative w-full aspect-square max-w-md mx-auto">
-                {/* Decorative border with gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/50 to-primary/20 rounded-full blur-xl"></div>
-                
-                {/* Image container */}
-                <div className="relative bg-card rounded-full overflow-hidden border-2 border-primary/30 shadow-2xl">
-                  <img 
-                    src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663362630040/ySxgkdzAseMOJJmt.png"
-                    alt="Reece Niemuth"
-                    className="w-full h-full object-cover"
-                  />
-                  
-                  {/* Overlay gradient for depth */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/40 to-transparent"></div>
-                </div>
-              </div>
+            {/* Right: Wireframe polyhedron focal element */}
+            <div className="hidden md:block">
+              <WireframeObject reduced={reducedMotion} />
             </div>
           </div>
         </div>
@@ -197,7 +320,7 @@ export default function Home() {
         <div className="container">
           <div className="grid md:grid-cols-12 gap-12">
             <div className="md:col-span-5">
-              <div className="mb-4"></div>
+              <div className="section-eyebrow mb-4">// 01_ABOUT</div>
               <h2 className="text-4xl md:text-5xl font-bold mb-6">About Me</h2>
             </div>
             <div className="md:col-span-7 space-y-6 text-muted-foreground">
@@ -209,11 +332,11 @@ export default function Home() {
                 protecting critical systems, and the constant hunt for better tools and solutions.
               </p>
               <p>
-                Now I work as a <strong className="text-foreground">Technical Information System Security Officer (ISSO)</strong> and 
+                Now I work as a <strong className="text-foreground">Senior Information System Security Engineer (ISSE)</strong> and 
                 hybrid cybersecurity professional, specializing in <strong className="text-foreground">DoD RMF, JSIG, NIST SP 800-53, 
-                and STIGs</strong> across SAP and classified environments. I blend risk management and compliance with hands-on 
+                and STIGs</strong> across various diverse defense environments. I blend risk management and compliance with hands-on 
                 engineering, building automation, dashboards, and security tooling using Python, PowerShell, Bash, Splunk, Nessus, 
-                SCAP, and OpenSCAP. My goal is to translate dense security requirements into practical, code-driven solutions that 
+                SCAP, and more. My goal is to translate dense security requirements into practical, code-driven solutions that 
                 actually make people's lives easier.
               </p>
               <p>
@@ -224,8 +347,8 @@ export default function Home() {
                 compliance automation.
               </p>
               <p>
-                When I'm not working, I'm in my homelab running the "Patriot Command Operations System (PCOS)" — a fully 
-                documented environment where I practice the entire system lifecycle per NIST and RMF without risking production systems.
+                When I'm not working, I'm in my homelab running the "Patriot Command Operations System (PCOS)"; a fully 
+                documented environment where I practice the entire system lifecycle per NIST and RMF, and various technical upskilling activities (in other words... a system I'm allowed to break!).
               </p>
               
               <div className="mt-12">
@@ -257,7 +380,7 @@ export default function Home() {
       {/* Professional Experience Section */}
       <section id="experience" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="mb-4"></div>
+          <div className="section-eyebrow mb-4">// 02_EXPERIENCE</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Professional Experience</h2>
           
           <Tabs defaultValue="lockheed" className="w-full">
@@ -304,10 +427,10 @@ export default function Home() {
               <Card className="p-8 border-2 transition-kinetic hover-glow">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
                   <div>
-                    <h3 className="text-2xl font-bold mb-1">Information System Security Officer Technical II</h3>
-                    <a 
-                      href="https://www.lockheedmartin.com" 
-                      target="_blank" 
+                    <h3 className="text-2xl font-bold mb-1">Information Systems Security Engineer (ISSE)</h3>
+                    <a
+                      href="https://www.lockheedmartin.com"
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline inline-flex items-center gap-1"
                     >
@@ -322,19 +445,23 @@ export default function Home() {
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Orchestrating RMF/JSIG accreditation and end-to-end continuous monitoring for Special Access Programs (SAP)</span>
+                    <span>Serve as ISSE, engineering security controls and driving RMF and JSIG accreditation from categorization through ATO and continuous monitoring</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Executing STIG hardening across Windows, Linux, and network platforms, ensuring full DoD compliance</span>
+                    <span>Architect and administer the Splunk environments used for audit collection, correlation, and compliance reporting across various, air-gapped contractor systems</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Automated audit workflows with Splunk, Qmulos, and Nessus, slashing manual review by 40%</span>
+                    <span>Implement NIST 800-53 controls and automate audit and compliance workflows with Qmulos (Q-Audit and Q-Compliance), Splunk, Nessus, and other system automation solutions</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Partnering with ISSM leadership to maintain ATO readiness and rapidly remediate vulnerabilities</span>
+                    <span>Perform STIG and SCAP hardening across Windows, Linux, and network platforms to maintain DoD compliance and audit readiness</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span>Partner with ISSM leadership to sustain ATO posture and remediate vulnerabilities quickly, and pilot AI and ML integration as the business area AI Champion</span>
                   </li>
                 </ul>
               </Card>
@@ -455,7 +582,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-card/20"></div>
         
         <div className="container relative z-10">
-          <div className="mb-4"></div>
+          <div className="section-eyebrow mb-4">// 03_EDUCATION</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Education</h2>
           
           <div className="space-y-6">
@@ -551,7 +678,7 @@ export default function Home() {
       {/* Cyber Portfolio Section with GitHub Repos */}
       <section id="projects" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="mb-4"></div>
+          <div className="section-eyebrow mb-4">// 04_PORTFOLIO</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Cyber Engineering Portfolio</h2>
           
           {/* Featured Portfolio Card */}
@@ -561,7 +688,7 @@ export default function Home() {
             rel="noopener noreferrer"
             className="block group transition-kinetic mb-12"
           >
-            <Card className="relative overflow-hidden border-2 transition-kinetic hover:border-primary hover:shadow-2xl cursor-pointer h-80">
+            <Card className="relative overflow-hidden border-2 transition-kinetic hover:border-primary hover:shadow-[0_10px_22px_-8px_var(--blue-glow)] cursor-pointer h-80">
               {/* Gradient background */}
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-background"></div>
               
@@ -651,14 +778,14 @@ export default function Home() {
       {/* Skills & Tools Expertise Section */}
       <section id="skills" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="mb-4"></div>
+          <div className="section-eyebrow mb-4">// 05_SKILLS</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Skills & Tools Expertise</h2>
           
           <div className="space-y-12">
             {/* Programming & Scripting */}
             <div>
               <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span>👨‍💻</span>
+                <span className="section-tag">[ CODE ]</span>
                 <span>Programming & Scripting</span>
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -673,7 +800,7 @@ export default function Home() {
             {/* Operating Systems & Virtualization */}
             <div>
               <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span>💻</span>
+                <span className="section-tag">[ OS ]</span>
                 <span>Operating Systems & Virtualization</span>
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -688,7 +815,7 @@ export default function Home() {
             {/* Security Tools & Frameworks */}
             <div>
               <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span>🛡️</span>
+                <span className="section-tag">[ SEC ]</span>
                 <span>Security Tools & Frameworks</span>
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -703,7 +830,7 @@ export default function Home() {
             {/* Cloud Platforms */}
             <div>
               <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span>☁️</span>
+                <span className="section-tag">[ CLOUD ]</span>
                 <span>Cloud Platforms</span>
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -718,7 +845,7 @@ export default function Home() {
             {/* DevOps & Other Tools */}
             <div>
               <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span>⚙️</span>
+                <span className="section-tag">[ OPS ]</span>
                 <span>DevOps & Other Tools</span>
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -738,7 +865,7 @@ export default function Home() {
       {/* Certifications Section */}
       <section id="certifications" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="mb-4"></div>
+          <div className="section-eyebrow mb-4">// 06_CERTIFICATIONS</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Certifications</h2>
           
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -757,7 +884,9 @@ export default function Home() {
               { name: "ITIL 4 Foundation", full: "IT Infrastructure Library v4", org: "AXELOS" },
               { name: "Genesys Cloud Professional", full: "Genesys Cloud CX Platform Certification", org: "Genesys" },
               { name: "Linux Essentials", full: "Linux Fundamentals", org: "LPI" },
-              { name: "Splunk Core Certified Power User", full: "Splunk Core Certified Power User", org: "Splunk" }
+              { name: "Splunk Core Certified Power User", full: "Splunk Core Certified Power User", org: "Splunk" },
+              { name: "Splunk Core Certified Advanced Power User", full: "Splunk Core Certified Advanced Power User", org: "Splunk" },
+              { name: "Splunk Enterprise Certified Administrator", full: "Splunk Enterprise Certified Administrator", org: "Splunk" }
             ].map((cert) => (
               <Card 
                 key={cert.name}
@@ -786,7 +915,7 @@ export default function Home() {
         
         <div className="container relative z-10">
           <div className="max-w-2xl mx-auto text-center">
-            <div className="mb-4"></div>
+            <div className="section-eyebrow mb-4">// 07_CONTACT</div>
             <h2 className="text-4xl md:text-5xl font-bold mb-6">Get In Touch</h2>
             <p className="text-lg text-muted-foreground mb-12">
               Feel free to reach out! Whether you have a question about cybersecurity, want to collaborate on a project, 

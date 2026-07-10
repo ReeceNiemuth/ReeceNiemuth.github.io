@@ -3,18 +3,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design Philosophy: Kinetic Minimalism with Architectural Precision
-   - Near-monochrome palette: warm off-white, charcoal, muted crimson accent
-   - Typography: Syne (display), Manrope (body), IBM Plex Mono (technical)
-   - Motion as primary design element with velocity-aware easing
-   - Architectural 12-column grid with visible structure
+/* Design Philosophy: Cyanotype Terminal
+   - Monochrome blue duotone on near-black; one hue, wide value range
+   - Typography: Space Grotesk (display/body), JetBrains Mono (terminal voice)
+   - Motion reads as "system booting / schematic being plotted"
+   - Hard corners (0-2px), hairline borders, glow instead of drop shadow
 */
 
 @theme inline {
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 1px;
+  --radius-xl: 2px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -47,49 +47,58 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  
-  --font-display: 'Syne', sans-serif;
-  --font-body: 'Manrope', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+
+  --font-display: 'Space Grotesk', 'Helvetica Neue', sans-serif;
+  --font-body: 'Space Grotesk', 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
 }
 
 :root {
-  /* Kinetic Minimalism - Dark Theme */
-  --background: oklch(0.15 0.01 60); /* Dark grey #1a1a1a */
-  --foreground: oklch(0.92 0.005 60); /* Light grey/white */
-  --card: oklch(0.22 0.01 60); /* Slightly lighter dark grey */
-  --card-foreground: oklch(0.92 0.005 60);
-  --popover: oklch(0.22 0.01 60);
-  --popover-foreground: oklch(0.92 0.005 60);
-  --primary: oklch(0.52 0.15 15); /* Muted crimson #c84a4a */
-  --primary-foreground: oklch(0.15 0.01 60);
-  --secondary: oklch(0.28 0.01 60);
-  --secondary-foreground: oklch(0.92 0.005 60);
-  --muted: oklch(0.32 0.01 60);
-  --muted-foreground: oklch(0.65 0.005 60);
-  --accent: oklch(0.52 0.15 15);
-  --accent-foreground: oklch(0.15 0.01 60);
-  --destructive: oklch(0.52 0.15 15);
-  --destructive-foreground: oklch(0.92 0.005 60);
-  --border: oklch(0.28 0.01 60);
-  --input: oklch(0.28 0.01 60);
-  --ring: oklch(0.52 0.15 15);
-  --radius: 2px;
-  
-  --chart-1: oklch(0.52 0.15 15);
-  --chart-2: oklch(0.45 0.12 15);
-  --chart-3: oklch(0.38 0.10 15);
-  --chart-4: oklch(0.30 0.08 15);
-  --chart-5: oklch(0.25 0.06 15);
-  
-  --sidebar: oklch(0.22 0.01 60);
-  --sidebar-foreground: oklch(0.92 0.005 60);
-  --sidebar-primary: oklch(0.52 0.15 15);
-  --sidebar-primary-foreground: oklch(0.15 0.01 60);
-  --sidebar-accent: oklch(0.32 0.01 60);
-  --sidebar-accent-foreground: oklch(0.92 0.005 60);
-  --sidebar-border: oklch(0.28 0.01 60);
-  --sidebar-ring: oklch(0.52 0.15 15);
+  /* Cyanotype — monochrome blue on near-black */
+  --background: #06070B;
+  --foreground: #DEE8F7;
+  --card: #0B0F17;
+  --card-foreground: #DEE8F7;
+  --popover: #0B0F17;
+  --popover-foreground: #DEE8F7;
+  --primary: #4A9EFF;
+  --primary-foreground: #06070B;
+  --secondary: #121826;
+  --secondary-foreground: #DEE8F7;
+  --muted: #121826;
+  --muted-foreground: #93A9CC;
+  --accent: #4A9EFF;
+  --accent-foreground: #06070B;
+  --destructive: #E0A03C;
+  --destructive-foreground: #06070B;
+  --border: #253449;
+  --input: #253449;
+  --ring: #4A9EFF;
+  --radius: 0px;
+
+  /* Blue value stops used directly in Home.tsx / this file */
+  --blue-ice: #BAD4F5;
+  --blue-bright: #4A9EFF;
+  --blue: #2F6FD0;
+  --blue-deep: #16345E;
+  --blue-glow: rgba(74, 158, 255, 0.4);
+  --ice-glow: rgba(186, 212, 245, 0.3);
+  --hairline: #253449;
+
+  --chart-1: #4A9EFF;
+  --chart-2: #2F6FD0;
+  --chart-3: #16345E;
+  --chart-4: #BAD4F5;
+  --chart-5: #5A6E8E;
+
+  --sidebar: #0B0F17;
+  --sidebar-foreground: #DEE8F7;
+  --sidebar-primary: #4A9EFF;
+  --sidebar-primary-foreground: #06070B;
+  --sidebar-accent: #121826;
+  --sidebar-accent-foreground: #DEE8F7;
+  --sidebar-border: #253449;
+  --sidebar-ring: #4A9EFF;
 }
 
 @layer base {
@@ -116,6 +125,15 @@
   input[type="checkbox"]:not(:disabled),
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
+  }
+
+  /* Visible keyboard focus everywhere, incl. hand-rolled nav links/CTAs */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -147,79 +165,82 @@
       max-width: 1280px;
     }
   }
-  
-  /* Kinetic Minimalism: Hairline rule utility */
+
+  /* Cyanotype: hairline rule utility */
   .hairline-rule {
     height: 1px;
-    background-color: oklch(0.92 0.005 60 / 0.1);
+    background-color: var(--hairline);
   }
-  
-  /* Kinetic Minimalism: Section tag utility */
+
+  /* Keep section headings/eyebrows clear of the fixed nav on anchor-jump */
+  section[id] {
+    scroll-margin-top: 88px;
+  }
+
+  /* Cyanotype: mono uppercase section-label utility */
   .section-tag {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: oklch(0.65 0.005 60);
+    color: var(--muted-foreground);
+  }
+
+  /* Numbered mono eyebrow above section headings, e.g. // 02_EXPERIENCE */
+  .section-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--blue-bright);
   }
 }
 
-/* Kinetic Minimalism: Velocity-aware transitions */
+/* Cyanotype: velocity-aware transitions */
 @layer utilities {
   .transition-kinetic {
-    transition: all 0.3s cubic-bezier(0.65, 0, 0.35, 1);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  
+
   .transition-snap {
     transition: all 0.15s linear;
   }
 }
 
-/* Enhanced animations for smooth transitions */
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes gradientShift {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
   animation: fadeInUp 0.8s ease-out forwards;
 }
 
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.gradient-fade {
-  background: linear-gradient(135deg, transparent 0%, rgba(197, 74, 74, 0.1) 50%, transparent 100%);
-  background-size: 200% 200%;
-  animation: gradientShift 8s ease-in-out infinite;
-}
-
 .hover-glow:hover {
-  box-shadow: 0 0 20px rgba(197, 74, 74, 0.3);
+  box-shadow: 0 0 20px var(--blue-glow);
+}
+
+@keyframes tnav-blink {
+  50% { opacity: 0; }
+}
+.nav-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 4px;
+  background: var(--blue-bright);
+  animation: tnav-blink 1.1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .nav-cursor {
+    animation: none !important;
+  }
 }
