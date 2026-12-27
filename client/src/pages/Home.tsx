@@ -13,17 +13,128 @@ import {
   Mail,
   Download,
   ExternalLink,
-  Star,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-interface GitHubRepo {
-  name: string;
-  description: string;
-  url: string;
-  stars: number;
-  language: string;
-}
+/* To turn the resume button on, add a PDF to client/public and set its path here,
+ * e.g. "/Reece-Niemuth-Resume.pdf". The button stays hidden while this is empty. */
+const RESUME_URL: string = "";
+
+const PORTFOLIO_REPO = "https://github.com/ReeceNiemuth/Cyber-Engineering-Portfolio";
+const HOMELAB_REPO = "https://github.com/ReeceNiemuth/HomeLab-ISSE-Collection-PUBLIC";
+
+const PROJECTS = [
+  {
+    name: "Patriot Command Operations System (PCOS)",
+    status: "Homelab",
+    description:
+      "A documented, RMF-aligned lab enclave of Windows and AlmaLinux hosts, taken from categorization and STIG baselining through assessment, authorization, and continuous monitoring.",
+    tags: "RMF / STIG / Splunk / Nessus",
+    url: `${HOMELAB_REPO}/tree/main/showcase/pcos-project`,
+  },
+  {
+    name: "Splunk Development",
+    status: "Homelab",
+    description:
+      "Splunk tools built in the homelab, including end-to-end data validation with forwarder health checks and an object accountability and auditing tool.",
+    tags: "Splunk / SPL",
+    url: `${HOMELAB_REPO}/tree/main/showcase/splunk-dev`,
+  },
+  {
+    name: "Cyber Knowledge Share (CKS)",
+    status: "Sanitized showcase",
+    description:
+      "A cybersecurity knowledge base paired with a RAG assistant that gives practitioners consistent answers on governance, tooling, and policy.",
+    tags: "Confluence / RAG / GRC",
+    url: `${PORTFOLIO_REPO}/tree/main/projects/cks`,
+  },
+  {
+    name: "CompliaCore",
+    status: "Early development",
+    description:
+      "An offline-capable desktop platform that brings Nessus and STIG findings into one risk view, with a citation-backed RAG assistant for compliance guidance.",
+    tags: "STIG / Nessus / Offline RAG",
+    url: `${PORTFOLIO_REPO}/tree/main/projects/compliacore`,
+  },
+  {
+    name: "AI Consensus",
+    status: "Early development",
+    description:
+      "A terminal-style interface that sends one question to several AI models in parallel and synthesizes where they agree and disagree.",
+    tags: "React / LLM APIs",
+    url: `${PORTFOLIO_REPO}/tree/main/projects/ai-consensus`,
+  },
+  {
+    name: "Cheat Sheets & Reference Guides",
+    status: "Reference library",
+    description:
+      "Study and reference material covering certifications, security frameworks, and tooling.",
+    tags: "Certifications / Frameworks / Tools",
+    url: `${PORTFOLIO_REPO}/tree/main/documentation/cheatsheets_%26_reference_docs`,
+  },
+];
+
+const COMMUNITY = [
+  {
+    title: "ISC2 Curriculum Developer",
+    description:
+      "Contribute updates that keep ISC2 certification curriculum current with modern technology and practice.",
+  },
+  {
+    title: "Keynote Speaker & Panel Host",
+    description:
+      "Delivered a keynote and hosted a panel at the Lockheed Martin Engineering Symposium.",
+  },
+  {
+    title: "Career Mentor",
+    description:
+      "Mentor five entry-level and mid-career cybersecurity and IT professionals.",
+  },
+];
+
+const CERT_GROUPS = [
+  {
+    org: "ISC2",
+    certs: [
+      { name: "CISSP", full: "Certified Information Systems Security Professional" },
+      { name: "ISSAP", full: "Information Systems Security Architecture Professional" },
+      { name: "ISSEP", full: "Information Systems Security Engineering Professional" },
+      { name: "ISSMP", full: "Information Systems Security Management Professional" },
+      { name: "CCSP", full: "Certified Cloud Security Professional" },
+      { name: "CSSLP", full: "Certified Secure Software Lifecycle Professional" },
+      { name: "SSCP", full: "Systems Security Certified Practitioner" },
+    ],
+  },
+  {
+    org: "Splunk",
+    certs: [
+      { name: "Enterprise Architect", full: "Splunk Enterprise Certified Architect" },
+      { name: "Enterprise Admin", full: "Splunk Enterprise Certified Admin" },
+      { name: "Advanced Power User", full: "Splunk Core Certified Advanced Power User" },
+      { name: "Power User", full: "Splunk Core Certified Power User" },
+    ],
+  },
+  {
+    org: "CompTIA",
+    certs: [
+      { name: "SecurityX", full: "Advanced Security Practitioner (formerly CASP+)" },
+      { name: "PenTest+", full: "Penetration Testing" },
+      { name: "CySA+", full: "Cybersecurity Analyst" },
+      { name: "Security+", full: "Core Cybersecurity" },
+      { name: "Network+", full: "Networking Concepts and Operations" },
+      { name: "A+", full: "IT Fundamentals and Technical Support" },
+      { name: "Project+", full: "IT Project Management" },
+    ],
+  },
+  {
+    org: "Additional",
+    certs: [
+      { name: "ITIL 4 Foundation", full: "IT Service Management" },
+      { name: "Genesys Cloud Professional", full: "Genesys Cloud CX Platform" },
+      { name: "Linux Essentials", full: "Linux Professional Institute (LPI)" },
+    ],
+  },
+];
 
 const WORDMARK = "REECE NIEMUTH";
 const DECODE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&/\\<>[]{}=+*";
@@ -177,38 +288,18 @@ const NAV_LINKS = [
   { label: "About", href: "#about" },
   { label: "Experience", href: "#experience" },
   { label: "Education", href: "#education" },
+  { label: "Community", href: "#community" },
   { label: "Portfolio", href: "#projects" },
-  { label: "Certifications", href: "#certifications" },
+  { label: "Certs", href: "#certifications" },
   { label: "Contact", href: "#contact" },
 ];
 
 export default function Home() {
-  const [repos, setRepos] = useState<GitHubRepo[]>([]);
-  const [loading, setLoading] = useState(true);
   const reducedMotion = useReducedMotion();
   const clock = useTerminalClock();
   const wordmark = useDecodeText(WORDMARK, 900, reducedMotion);
 
   useEffect(() => {
-    // Fetch GitHub repos for the portfolio
-    fetch('https://api.github.com/users/reeceniemuth/repos?sort=stars&per_page=6')
-      .then(res => res.json())
-      .then(data => {
-        const filtered = data
-          .filter((repo: any) => repo.name.toLowerCase().includes('cyber') || repo.name.toLowerCase().includes('security') || repo.stargazers_count > 0)
-          .slice(0, 6)
-          .map((repo: any) => ({
-            name: repo.name,
-            description: repo.description || 'No description available',
-            url: repo.html_url,
-            stars: repo.stargazers_count,
-            language: repo.language || 'N/A'
-          }));
-        setRepos(filtered);
-      })
-      .catch(err => console.error('Failed to fetch repos:', err))
-      .finally(() => setLoading(false));
-
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -237,14 +328,14 @@ export default function Home() {
               R.NIEMUTH
               <span className="nav-cursor" aria-hidden="true"></span>
             </a>
-            <div className="hidden md:flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-4 lg:gap-6">
               {NAV_LINKS.map((link) => (
                 <a key={link.href} href={link.href} className="text-muted-foreground transition-kinetic hover:text-primary">
                   {link.label}
                 </a>
               ))}
             </div>
-            <div className="hidden sm:flex items-center text-muted-foreground">
+            <div className="hidden lg:flex items-center text-muted-foreground">
               <span>{clock}</span>
             </div>
           </div>
@@ -272,9 +363,8 @@ export default function Home() {
                 <strong className="block text-xl md:text-2xl font-medium tracking-tight text-foreground mb-3">
                   Systems Security Engineer
                 </strong>
-                An expert in securing the systems others depend on. Passionate about Security
-                Architecture, Data Science, AI/ML Integration, and Automating outdated workflows
-                into extinction.
+                I secure the systems others depend on. Focused on security architecture, AI/ML
+                security, data science, and automating outdated workflows into extinction.
               </p>
 
               <div className="flex flex-wrap gap-3.5 pt-2">
@@ -284,12 +374,14 @@ export default function Home() {
                     Get In Touch
                   </a>
                 </Button>
-                <Button size="lg" variant="outline" className="transition-kinetic" asChild>
-                  <a href="#" download>
-                    <span aria-hidden="true" className="mr-2 text-primary">$</span>
-                    Download Resume
-                  </a>
-                </Button>
+                {RESUME_URL && (
+                  <Button size="lg" variant="outline" className="transition-kinetic" asChild>
+                    <a href={RESUME_URL} download>
+                      <span aria-hidden="true" className="mr-2 text-primary">$</span>
+                      Download Resume
+                    </a>
+                  </Button>
+                )}
                 <Button size="lg" variant="outline" className="transition-kinetic" asChild>
                   <a href="https://www.linkedin.com/in/reeceniemuth" target="_blank" rel="noopener noreferrer">
                     <Linkedin className="mr-2 h-4 w-4" />
@@ -327,38 +419,39 @@ export default function Home() {
               <p>
                 I've been a computer nerd my whole life. Started tinkering with old tower PCs in my grandfather's garage, 
                 built gaming rigs with friends, got into robotics and electronics in high school. After serving in the 
-                Marine Corps as an engineer focused on electronics, I discovered cybersecurity through all the "cyber warfare" 
+                Marine Corps with engineer units, I discovered cybersecurity through all the "cyber warfare" 
                 talk happening in the military. It clicked immediately: a field that combined my love for technology, 
                 protecting critical systems, and the constant hunt for better tools and solutions.
               </p>
               <p>
-                Now I work as a <strong className="text-foreground">Senior Information System Security Engineer (ISSE)</strong> and 
-                hybrid cybersecurity professional, specializing in <strong className="text-foreground">DoD RMF, JSIG, NIST SP 800-53, 
-                and STIGs</strong> across various diverse defense environments. I blend risk management and compliance with hands-on 
-                engineering, building automation, dashboards, and security tooling using Python, PowerShell, Bash, Splunk, Nessus, 
-                SCAP, and more. My goal is to translate dense security requirements into practical, code-driven solutions that 
-                actually make people's lives easier.
+                Now I work as an <strong className="text-foreground">Information Systems Security Engineer (ISSE)</strong> and
+                the <strong className="text-foreground">AI Champion</strong> for my business area, specializing in{" "}
+                <strong className="text-foreground">DoD RMF, JSIG, NIST SP 800-53, and STIGs</strong> across diverse
+                defense environments. I blend risk management and compliance with hands-on engineering, building
+                automation, dashboards, and security tooling, and I advise teams on how to secure the AI/ML solutions
+                they want to field. My goal is to translate dense security requirements into practical, code-driven
+                solutions that actually make people's lives easier.
               </p>
               <p>
                 What gets me out of bed is hearing someone say, <em>"This is great, this will save us so much time."</em> I love 
                 the relentless pace of this field, the endless stack of knowledge to master, and the challenge of staying ahead 
-                of the next big tool or threat. Right now, I'm pursuing my <strong className="text-foreground">Doctorate in 
-                Cybersecurity Analytics</strong> while building passion projects in AI-assisted security tooling and federal 
-                compliance automation.
+                of the next big tool or threat. Right now, I'm pursuing my <strong className="text-foreground">Doctor of
+                Engineering in Cybersecurity Analytics</strong>, researching how local LLMs can detect threats in
+                security logs, while building passion projects in AI-assisted security tooling and compliance automation.
               </p>
               <p>
-                When I'm not working, I'm in my homelab running the "Patriot Command Operations System (PCOS)"; a fully 
-                documented environment where I practice the entire system lifecycle per NIST and RMF, and various technical upskilling activities (in other words... a system I'm allowed to break!).
+                When I'm not working, I'm in my homelab running the "Patriot Command Operations System (PCOS)", a fully
+                documented environment where I practice the entire system lifecycle per NIST and RMF, run Kubernetes and
+                local LLM inference, and keep my skills sharp (in other words... a system I'm allowed to break!).
               </p>
               
               <div className="mt-12">
                 <h3 className="text-xl font-bold mb-6 text-foreground">Core Competencies</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {[
-                    "RMF", "NIST 800-53", "JSIG", "STIG",
-                    "AWS Security", "Python", "PowerShell", "Bash",
-                    "Splunk", "Nessus", "SCAP", "OpenSCAP",
-                    "Linux", "Automation", "AI/ML"
+                    "Systems Security Engineering", "Security Architecture", "AI/ML Security",
+                    "RMF & JSIG", "NIST SP 800-53", "STIG Hardening",
+                    "SIEM Engineering", "Continuous Monitoring", "Compliance Automation"
                   ].map((skill) => (
                     <div 
                       key={skill}
@@ -384,14 +477,14 @@ export default function Home() {
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Professional Experience</h2>
           
           <Tabs defaultValue="lockheed" className="w-full">
-            <TabsList className="grid w-full grid-cols-1 md:grid-cols-4 h-auto gap-2 bg-transparent">
+            <TabsList className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-4 h-auto gap-2 bg-transparent">
               <TabsTrigger 
                 value="lockheed" 
                 className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-kinetic h-auto py-4 px-6 text-left justify-start border border-border data-[state=active]:border-primary"
               >
                 <div>
                   <div className="font-bold">Lockheed Martin</div>
-                  <div className="text-xs opacity-70">2025 - Present</div>
+                  <div className="text-xs opacity-70">Jun 2025 - Present</div>
                 </div>
               </TabsTrigger>
               <TabsTrigger 
@@ -400,7 +493,7 @@ export default function Home() {
               >
                 <div>
                   <div className="font-bold">Amazon Web Services</div>
-                  <div className="text-xs opacity-70">2023 - 2025</div>
+                  <div className="text-xs opacity-70">Dec 2023 - Jun 2025</div>
                 </div>
               </TabsTrigger>
               <TabsTrigger 
@@ -409,7 +502,7 @@ export default function Home() {
               >
                 <div>
                   <div className="font-bold">Voxai Solutions Inc.</div>
-                  <div className="text-xs opacity-70">2022 - 2023</div>
+                  <div className="text-xs opacity-70">Jul 2023 - Dec 2023</div>
                 </div>
               </TabsTrigger>
               <TabsTrigger 
@@ -438,7 +531,7 @@ export default function Home() {
                     </a>
                   </div>
                   <div className="text-sm text-muted-foreground mt-2 md:mt-0 md:text-right">
-                    <div className="font-semibold">2025 – Present</div>
+                    <div className="font-semibold">Jun 2025 – Present</div>
                     <div>Grand Prairie, TX</div>
                   </div>
                 </div>
@@ -449,7 +542,7 @@ export default function Home() {
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Architect and administer the Splunk environments used for audit collection, correlation, and compliance reporting across various, air-gapped contractor systems</span>
+                    <span>Architect and administer the Splunk environments used for audit collection, correlation, and compliance reporting across contractor systems, including air-gapped environments</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
@@ -461,7 +554,11 @@ export default function Home() {
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Partner with ISSM leadership to sustain ATO posture and remediate vulnerabilities quickly, and pilot AI and ML integration as the business area AI Champion</span>
+                    <span>Partner with ISSM leadership to sustain ATO posture and remediate vulnerabilities quickly</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span>Serve as business area AI Champion, piloting AI projects and acting as a key point of contact for securing AI/ML solutions</span>
                   </li>
                 </ul>
               </Card>
@@ -471,7 +568,7 @@ export default function Home() {
               <Card className="p-8 border-2 transition-kinetic hover-glow">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
                   <div>
-                    <h3 className="text-2xl font-bold mb-1">Information Security Specialist (Trust & Safety)</h3>
+                    <h3 className="text-2xl font-bold mb-1">Cloud Information Security Specialist (Trust & Safety)</h3>
                     <a 
                       href="https://aws.amazon.com" 
                       target="_blank" 
@@ -482,7 +579,7 @@ export default function Home() {
                     </a>
                   </div>
                   <div className="text-sm text-muted-foreground mt-2 md:mt-0 md:text-right">
-                    <div className="font-semibold">2023 – 2025</div>
+                    <div className="font-semibold">Dec 2023 – Jun 2025</div>
                     <div>Remote</div>
                   </div>
                 </div>
@@ -518,7 +615,7 @@ export default function Home() {
                     </a>
                   </div>
                   <div className="text-sm text-muted-foreground mt-2 md:mt-0 md:text-right">
-                    <div className="font-semibold">2023</div>
+                    <div className="font-semibold">Jul 2023 – Dec 2023</div>
                     <div>Coppell, TX</div>
                   </div>
                 </div>
@@ -554,7 +651,7 @@ export default function Home() {
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span>Directed technical teams in six global military operations, enforcing strict cybersecurity and mission protocols</span>
+                    <span>Directed technical teams in six global military operations, supporting infrastructure, electronics, and communications for engineer units</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
@@ -563,6 +660,10 @@ export default function Home() {
                   <li className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
                     <span>Mentored and developed junior Marines, driving mission readiness and system efficiency improvements</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span>Awarded the Navy and Marine Corps Achievement Medal and the Marine Corps Good Conduct Medal</span>
                   </li>
                 </ul>
               </Card>
@@ -606,7 +707,11 @@ export default function Home() {
               <p className="text-muted-foreground">
                 Conducting original, applied research on business-impacting cybersecurity problems, with emphasis on 
                 automation and AI/ML-enabled security products, federal compliance optimization, and modernizing outdated 
-                practices across secure, classified, and national security environments.
+                practices across national security environments.
+              </p>
+              <p className="text-muted-foreground mt-4">
+                <strong className="text-foreground">Praxis research:</strong> measuring how deterministic reduction of
+                Linux security logs affects the accuracy and speed of threat detection with local LLMs.
               </p>
             </Card>
 
@@ -675,25 +780,43 @@ export default function Home() {
 
       <div className="hairline-rule"></div>
 
-      {/* Cyber Portfolio Section with GitHub Repos */}
+      {/* Community Section */}
+      <section id="community" className="py-24 fade-on-scroll">
+        <div className="container">
+          <div className="section-eyebrow mb-4">// 04_COMMUNITY</div>
+          <h2 className="text-4xl md:text-5xl font-bold mb-12">Leadership & Community</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {COMMUNITY.map((item) => (
+              <Card key={item.title} className="p-6 border-2 gap-3">
+                <h3 className="text-lg font-bold">{item.title}</h3>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="hairline-rule"></div>
+
+      {/* Cyber Portfolio Section */}
       <section id="projects" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="section-eyebrow mb-4">// 04_PORTFOLIO</div>
+          <div className="section-eyebrow mb-4">// 05_PORTFOLIO</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Cyber Engineering Portfolio</h2>
           
           {/* Featured Portfolio Card */}
           <a 
-            href="https://github.com/ReeceNiemuth/Cyber-Engineering-Portfolio" 
+            href={PORTFOLIO_REPO}
             target="_blank" 
             rel="noopener noreferrer"
             className="block group transition-kinetic mb-12"
           >
-            <Card className="relative overflow-hidden border-2 transition-kinetic hover:border-primary hover:shadow-[0_10px_22px_-8px_var(--blue-glow)] cursor-pointer h-80">
+            <Card className="relative overflow-hidden border-2 transition-kinetic hover:border-primary hover:shadow-[0_10px_22px_-8px_var(--blue-glow)] cursor-pointer min-h-80">
               {/* Gradient background */}
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-background"></div>
               
               {/* Content */}
-              <div className="relative h-full flex flex-col justify-between p-8 md:p-12">
+              <div className="relative flex-1 flex flex-col justify-between p-8 md:p-12">
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/20 rounded border border-primary/50 mb-4 group-hover:bg-primary/30 transition-kinetic">
                     <Github className="h-4 w-4 text-primary" />
@@ -718,67 +841,42 @@ export default function Home() {
             </Card>
           </a>
 
-          {/* GitHub Repos Grid */}
+          {/* Featured projects: edit the PROJECTS list at the top of this file */}
           <div>
-            <h3 className="text-2xl font-bold mb-6 text-foreground">Recent Projects</h3>
-            {loading ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[...Array(6)].map((_, i) => (
-                  <Card key={i} className="p-6 border-2 animate-pulse">
-                    <div className="h-6 bg-muted rounded mb-4"></div>
-                    <div className="h-4 bg-muted rounded mb-4"></div>
-                    <div className="h-4 bg-muted rounded w-3/4"></div>
+            <h3 className="text-2xl font-bold mb-6 text-foreground">Featured Projects</h3>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {PROJECTS.map((project) => (
+                <a
+                  key={project.name}
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group"
+                >
+                  <Card className="h-full p-6 gap-3 border-2 transition-kinetic hover:border-primary hover:bg-card/80 hover-glow">
+                    <div className="section-tag">{project.status}</div>
+                    <h4 className="text-lg font-bold group-hover:text-primary transition-kinetic">
+                      {project.name}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">{project.description}</p>
+                    <div className="flex items-end justify-between gap-3 mt-auto pt-2">
+                      <span className="section-tag">{project.tags}</span>
+                      <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary transition-kinetic" />
+                    </div>
                   </Card>
-                ))}
-              </div>
-            ) : repos.length > 0 ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {repos.map((repo) => (
-                  <a
-                    key={repo.name}
-                    href={repo.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group"
-                  >
-                    <Card className="h-full p-6 border-2 transition-kinetic hover:border-primary hover:bg-card/80 cursor-pointer hover-glow">
-                      <div className="flex items-start justify-between mb-3">
-                        <h4 className="text-lg font-bold group-hover:text-primary transition-kinetic flex-1">
-                          {repo.name}
-                        </h4>
-                        <div className="flex items-center gap-1 text-primary text-sm">
-                          <Star className="h-4 w-4 fill-current" />
-                          {repo.stars}
-                        </div>
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {repo.description}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <span className="section-tag text-xs">{repo.language}</span>
-                        <ExternalLink className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-kinetic" />
-                      </div>
-                    </Card>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <Card className="p-8 border-2 text-center text-muted-foreground">
-                <p>Unable to load projects. Visit your GitHub profile directly.</p>
-              </Card>
-            )}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       <div className="hairline-rule"></div>
 
-      <div className="hairline-rule"></div>
-
       {/* Skills & Tools Expertise Section */}
       <section id="skills" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="section-eyebrow mb-4">// 05_SKILLS</div>
+          <div className="section-eyebrow mb-4">// 06_SKILLS</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Skills & Tools Expertise</h2>
           
           <div className="space-y-12">
@@ -804,7 +902,7 @@ export default function Home() {
                 <span>Operating Systems & Virtualization</span>
               </h3>
               <div className="flex flex-wrap gap-3">
-                {['Linux', 'Windows', 'VMware', 'Hyper-V'].map((skill) => (
+                {['Linux', 'Windows', 'VMware', 'Hyper-V', 'KVM'].map((skill) => (
                   <div key={skill} className="px-4 py-2 bg-card border border-primary/30 rounded-lg text-sm font-medium transition-kinetic hover:border-primary hover:bg-primary/10 hover-glow">
                     {skill}
                   </div>
@@ -819,7 +917,22 @@ export default function Home() {
                 <span>Security Tools & Frameworks</span>
               </h3>
               <div className="flex flex-wrap gap-3">
-                {['Splunk', 'Nessus', 'Qmulos', 'DISA STIG', 'NIST RMF', 'JSIG'].map((skill) => (
+                {['Splunk', 'Nessus', 'Qmulos', 'SCAP / OpenSCAP', 'DISA STIG', 'NIST RMF', 'JSIG'].map((skill) => (
+                  <div key={skill} className="px-4 py-2 bg-card border border-primary/30 rounded-lg text-sm font-medium transition-kinetic hover:border-primary hover:bg-primary/10 hover-glow">
+                    {skill}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* AI/ML Engineering */}
+            <div>
+              <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <span className="section-tag">[ AI ]</span>
+                <span>AI/ML Engineering</span>
+              </h3>
+              <div className="flex flex-wrap gap-3">
+                {['Local LLM Inference', 'llama.cpp', 'RAG', 'ChromaDB', 'FastAPI', 'Model Context Protocol (MCP)'].map((skill) => (
                   <div key={skill} className="px-4 py-2 bg-card border border-primary/30 rounded-lg text-sm font-medium transition-kinetic hover:border-primary hover:bg-primary/10 hover-glow">
                     {skill}
                   </div>
@@ -849,7 +962,7 @@ export default function Home() {
                 <span>DevOps & Other Tools</span>
               </h3>
               <div className="flex flex-wrap gap-3">
-                {['Git', 'Docker', 'Ansible', 'Markdown', 'ServiceNow', 'Terraform'].map((skill) => (
+                {['Git', 'Docker', 'Kubernetes (K3s)', 'Ansible', 'Markdown', 'ServiceNow', 'Terraform'].map((skill) => (
                   <div key={skill} className="px-4 py-2 bg-card border border-primary/30 rounded-lg text-sm font-medium transition-kinetic hover:border-primary hover:bg-primary/10 hover-glow">
                     {skill}
                   </div>
@@ -865,39 +978,22 @@ export default function Home() {
       {/* Certifications Section */}
       <section id="certifications" className="py-24 fade-on-scroll">
         <div className="container">
-          <div className="section-eyebrow mb-4">// 06_CERTIFICATIONS</div>
+          <div className="section-eyebrow mb-4">// 07_CERTIFICATIONS</div>
           <h2 className="text-4xl md:text-5xl font-bold mb-12">Certifications</h2>
           
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { name: "CISSP-ISSEP", full: "Information Systems Security Engineering Professional", org: "(ISC)²" },
-              { name: "CISSP", full: "Certified Information Systems Security Professional", org: "(ISC)²" },
-              { name: "CCSP", full: "Certified Cloud Security Professional", org: "(ISC)²" },
-              { name: "SSCP", full: "Systems Security Certified Practitioner", org: "(ISC)²" },
-              { name: "CompTIA SecurityX", full: "Advanced Security Practitioner (formerly CASP+)", org: "CompTIA" },
-              { name: "CompTIA PenTest+", full: "Penetration Testing Certification", org: "CompTIA" },
-              { name: "CompTIA CySA+", full: "Cybersecurity Analyst Certification", org: "CompTIA" },
-              { name: "CompTIA Security+", full: "Core Cybersecurity Certification", org: "CompTIA" },
-              { name: "CompTIA Network+", full: "Networking Concepts and Operations", org: "CompTIA" },
-              { name: "CompTIA A+", full: "IT Fundamentals & Technical Support", org: "CompTIA" },
-              { name: "CompTIA Project+", full: "IT Project Management Certification", org: "CompTIA" },
-              { name: "ITIL 4 Foundation", full: "IT Infrastructure Library v4", org: "AXELOS" },
-              { name: "Genesys Cloud Professional", full: "Genesys Cloud CX Platform Certification", org: "Genesys" },
-              { name: "Linux Essentials", full: "Linux Fundamentals", org: "LPI" },
-              { name: "Splunk Core Certified Power User", full: "Splunk Core Certified Power User", org: "Splunk" },
-              { name: "Splunk Core Certified Advanced Power User", full: "Splunk Core Certified Advanced Power User", org: "Splunk" },
-              { name: "Splunk Enterprise Certified Administrator", full: "Splunk Enterprise Certified Administrator", org: "Splunk" }
-            ].map((cert) => (
-              <Card 
-                key={cert.name}
-                className="p-6 border-2 transition-kinetic hover:border-primary group cursor-pointer hover-glow"
-              >
-                <div className="font-bold text-lg mb-1 group-hover:text-primary transition-kinetic">
-                  {cert.name}
+          <div className="space-y-12">
+            {CERT_GROUPS.map((group) => (
+              <div key={group.org}>
+                <h3 className="text-xl font-bold mb-6">{group.org}</h3>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {group.certs.map((cert) => (
+                    <Card key={cert.name} className="p-5 gap-1 border-2">
+                      <div className="font-bold text-lg">{cert.name}</div>
+                      <div className="text-sm text-muted-foreground">{cert.full}</div>
+                    </Card>
+                  ))}
                 </div>
-                <div className="text-sm text-muted-foreground mb-2">{cert.full}</div>
-                <div className="section-tag text-xs">{cert.org}</div>
-              </Card>
+              </div>
             ))}
           </div>
         </div>
@@ -915,7 +1011,7 @@ export default function Home() {
         
         <div className="container relative z-10">
           <div className="max-w-2xl mx-auto text-center">
-            <div className="section-eyebrow mb-4">// 07_CONTACT</div>
+            <div className="section-eyebrow mb-4">// 08_CONTACT</div>
             <h2 className="text-4xl md:text-5xl font-bold mb-6">Get In Touch</h2>
             <p className="text-lg text-muted-foreground mb-12">
               Feel free to reach out! Whether you have a question about cybersecurity, want to collaborate on a project, 
@@ -964,7 +1060,7 @@ export default function Home() {
         <div className="container">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="section-tag">
-              © 2026 Reece Niemuth. All rights reserved.
+              © {new Date().getFullYear()} Reece Niemuth. All rights reserved.
             </div>
             <div className="flex gap-6">
               <a 
