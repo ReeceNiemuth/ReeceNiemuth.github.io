@@ -1,0 +1,106 @@
+{
+  "skills": [
+    {
+      "title": "Programming & Scripting",
+      "tools": [
+        "Python",
+        "PowerShell",
+        "Bash",
+        "Java",
+        "C",
+        "Node.js",
+        "Go"
+      ]
+    },
+    {
+      "title": "Operating Systems & Virtualization",
+      "tools": [
+        "Linux",
+        "Windows",
+        "VMware",
+        "Hyper-V",
+        "KVM"
+      ]
+    },
+    {
+      "title": "Security Tools & Frameworks",
+      "tools": [
+        "Splunk",
+        "Nessus",
+        "Qmulos",
+        "SCAP / OpenSCAP",
+        "DISA STIG",
+        "NIST RMF",
+        "JSIG"
+      ]
+    },
+    {
+      "title": "AI/ML Engineering",
+      "tools": [
+        "Local LLM Inference",
+        "llama.cpp",
+        "RAG",
+        "ChromaDB",
+        "FastAPI",
+        "Model Context Protocol (MCP)"
+      ]
+    },
+    {
+      "title": "Cloud Platforms",
+      "tools": [
+        "AWS",
+        "Azure",
+        "GCP"
+      ]
+    },
+    {
+      "title": "DevOps & Other Tools",
+      "tools": [
+        "Git",
+        "Docker",
+        "Kubernetes (K3s)",
+        "Ansible",
+        "Markdown",
+        "ServiceNow",
+        "Terraform"
+      ]
+    }
+  ],
+  "marks": {
+    "ISC2": [
+      "CISSP",
+      "ISSAP",
+      "ISSEP",
+      "ISSMP",
+      "CCSP",
+      "CSSLP",
+      "SSCP"
+    ],
+    "Splunk": [
+      "ARCH",
+      "ADMIN",
+      "APU",
+      "PU"
+    ],
+    "CompTIA": [
+      "X",
+      "PT+",
+      "CySA+",
+      "Sec+",
+      "Net+",
+      "A+",
+      "P+"
+    ],
+    "Additional": [
+      "ITIL",
+      "GC",
+      "LPI"
+    ]
+  },
+  "colors": {
+    "ISC2": "#a9cc98",
+    "Splunk": "#d3b2d8",
+    "CompTIA": "#dfaa99",
+    "Additional": "#a5bdd6"
+  }
+}

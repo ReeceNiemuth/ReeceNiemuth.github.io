@@ -1,0 +1,33 @@
+{
+  "certIcons": [
+    [
+      "cissp",
+      "issap",
+      "issep",
+      "issmp",
+      "ccsp",
+      "csslp",
+      "sscp"
+    ],
+    [
+      "splunkarch",
+      "splunkadmin",
+      "splunkadvpu",
+      "splunkpu"
+    ],
+    [
+      "securityx",
+      "pentestplus",
+      "cysa",
+      "securityplus",
+      "networkplus",
+      "aplus",
+      "projectplus"
+    ],
+    [
+      "itilv4foundations",
+      "genesyscloudcx",
+      "lpilinuxessentials"
+    ]
+  ]
+}
