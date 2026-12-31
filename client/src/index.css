@@ -459,7 +459,7 @@ html { scroll-padding-top: 88px; }
 .credential-layout{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:clamp(20px,3vw,38px)}
 .credential-icon-shell{display:grid;place-items:center;width:54px;height:54px}
 .credential-icon{display:block;width:54px;height:54px;object-fit:contain}
-.credential-item-isc2 .credential-icon-shell.isc2-shell{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.22) inset}
+.credential-item-isc2 .credential-icon-shell.isc2-shell{background:transparent;border-radius:0;overflow:visible;box-shadow:none}
 .credential-right{align-content:start}
 
 @media(max-width:780px){
