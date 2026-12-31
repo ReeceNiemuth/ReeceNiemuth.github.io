@@ -451,7 +451,7 @@ export default function Home() {
               <Card className="p-8 border transition-kinetic hover-glow">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
                   <div>
-                    <h3 className="text-2xl font-bold mb-1">Sergeant / Section Lead (MOS 1161)</h3>
+                    <h3 className="text-2xl font-bold mb-1">Sergeant (Engineer Section Lead)</h3>
                     <div className="text-primary">United States Marine Corps</div>
                   </div>
                   <div className="text-sm text-muted-foreground mt-2 md:mt-0 md:text-right">
